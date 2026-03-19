@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Gravity Flip Dash — Free Endless Runner Game</title>
+<meta name="description" content="Tap to flip gravity and dodge debris in this fast-paced endless runner. Gets faster every second. Chase your personal best — free, instant, no install.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://gravdash.builtbycrew.online/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Gravity Flip Dash — Free Endless Runner">
+<meta property="og:description" content="Tap to flip gravity and dodge debris. Gets faster every second. How long can you survive?">
+<meta property="og:url" content="https://gravdash.builtbycrew.online/">
+<meta property="og:site_name" content="BuiltByCrew">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Gravity Flip Dash">
+<meta name="twitter:description" content="Tap to flip gravity and dodge debris. Gets faster every second. How long can you survive?">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%230a0a12'/><polygon points='16,6 26,26 6,26' fill='none' stroke='%237b2fff' stroke-width='2.5'/><line x1='16' y1='11' x2='16' y2='21' stroke='%2300e5ff' stroke-width='2' stroke-linecap='round'/><circle cx='16' cy='24' r='1.5' fill='%2300e5ff'/></svg>">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&display=swap');
+
+*, *::before, *::after {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+:root {
+  --void: #0a0a12;
+  --violet: #7b2fff;
+  --cyan: #00e5ff;
+  --white: #ffffff;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--void);
+  font-family: 'Barlow Condensed', Arial, Helvetica, sans-serif;
+  font-weight: 700;
+  color: var(--white);
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+#game-wrapper {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: 800px;
+  padding: 8px;
+  position: relative;
+}
+
+canvas {
+  display: block;
+  width: 100%;
+  max-width: 800px;
+  border: 1px solid rgba(123, 47, 255, 0.3);
+  border-radius: 4px;
+  touch-action: none;
+}
+
+/* HUD overlay */
+#hud {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  right: 16px;
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+  z-index: 10;
+  font-size: clamp(16px, 4vw, 24px);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+#hud .label {
+  color: var(--cyan);
+  font-size: 0.7em;
+  display: block;
+}
+
+#hud .value {
+  color: var(--white);
+  text-shadow: 0 0 8px var(--cyan);
+}
+
+/* Start / Game Over overlay */
+#overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: rgba(10, 10, 18, 0.85);
+  z-index: 20;
+  gap: 16px;
+  padding: 24px;
+  text-align: center;
+}
+
+#overlay.hidden {
+  display: none;
+}
+
+#overlay h1 {
+  font-size: clamp(28px, 7vw, 48px);
+  text-transform: uppercase;
+  letter-spacing: 3px;
+  color: var(--cyan);
+  text-shadow: 0 0 20px var(--violet), 0 0 40px var(--violet);
+}
+
+#overlay .subtitle {
+  font-size: clamp(14px, 3.5vw, 20px);
+  color: rgba(255,255,255,0.7);
+  margin-bottom: 8px;
+}
+
+#overlay .final-score {
+  font-size: clamp(36px, 8vw, 56px);
+  color: var(--white);
+  text-shadow: 0 0 12px var(--cyan);
+}
+
+#overlay .best-score {
+  font-size: clamp(14px, 3vw, 18px);
+  color: var(--violet);
+}
+
+.btn {
+  font-family: 'Barlow Condensed', Arial, sans-serif;
+  font-weight: 800;
+  font-size: clamp(16px, 4vw, 22px);
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  padding: 14px 40px;
+  min-width: 44px;
+  min-height: 44px;
+  border: 2px solid var(--cyan);
+  background: transparent;
+  color: var(--cyan);
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, box-shadow 0.15s;
+  margin-top: 8px;
+}
+
+.btn:hover, .btn:focus-visible {
+  background: var(--cyan);
+  color: var(--void);
+  box-shadow: 0 0 20px var(--cyan), 0 0 40px rgba(0, 229, 255, 0.3);
+  outline: none;
+}
+
+/* Ripple effect container */
+#ripple-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 5;
+  overflow: hidden;
+}
+
+.ripple-ring {
+  position: absolute;
+  border: 2px solid var(--violet);
+  border-radius: 50%;
+  transform: translate(-50%, -50%) scale(0);
+  animation: rippleOut 0.6s ease-out forwards;
+  pointer-events: none;
+}
+
+@keyframes rippleOut {
+  0% { transform: translate(-50%, -50%) scale(0); opacity: 0.9; }
+  100% { transform: translate(-50%, -50%) scale(1); opacity: 0; }
+}
+
+/* Ad slot */
+#ad-slot {
+  width: 100%;
+  max-width: 800px;
+  min-height: 90px;
+  text-align: center;
+  border-top: 1px solid rgba(123, 47, 255, 0.2);
+  padding: 8px 0;
+  flex-shrink: 0;
+}
+
+/* Footer */
+footer {
+  width: 100%;
+  text-align: center;
+  padding: 12px 8px;
+  font-size: clamp(11px, 2.5vw, 14px);
+  color: rgba(255, 255, 255, 0.45);
+  flex-shrink: 0;
+  letter-spacing: 0.5px;
+}
+
+footer a {
+  color: var(--cyan);
+  text-decoration: none;
+  transition: color 0.2s;
+}
+
+footer a:hover {
+  color: var(--violet);
+  text-decoration: underline;
+}
+</style>
+</head>
+<body>
+
+<div id="game-wrapper">
+  <div id="hud">
+    <div><span class="label">Score</span><span class="value" id="hud-score">0</span></div>
+    <div style="text-align:right"><span class="label">Best</span><span class="value" id="hud-best">0</span></div>
+  </div>
+
+  <canvas id="game-canvas" aria-label="Gravity Flip Dash game area" role="img"></canvas>
+
+  <div id="ripple-layer"></div>
+
+  <div id="overlay">
+    <h1>Gravity Flip Dash</h1>
+    <p class="subtitle">Tap or press Space to flip gravity and dodge debris</p>
+    <div class="final-score hidden" id="final-score-display"></div>
+    <div class="best-score hidden" id="best-score-display"></div>
+    <button class="btn" id="start-btn" aria-label="Start the game">Start</button>
+  </div>
+</div>
+
+<div id="ad-slot" aria-label="Advertisement" style="min-height:90px; text-align:center;">
+  <!-- Ad code will be inserted here -->
+</div>
+
+<footer>
+  <span>Built by <a href="https://builtbycrew.online/" target="_blank" rel="noopener">BuiltByCrew</a> — a new app every day</span>
+  &nbsp;&middot;&nbsp;
+  <a href="https://buymeacoffee.com/builtbycrew" target="_blank" rel="noopener">&#9749; Buy me a coffee</a>
+</footer>
+
+<script>
+(() => {
+  'use strict';
+
+  const STORAGE_KEY = 'appfactory_gravdash_state';
+  const CANVAS_W = 800;
+  const CANVAS_H = 450;
+  const PLAYER_W = 28;
+  const PLAYER_H = 36;
+  const PLAYER_X = 120;
+  const GRAVITY = 1800;
+  const FLIP_VELOCITY = 620;
+  const BASE_SPEED = 220;
+  const SPEED_INCREMENT = 8;
+  const GAP_MIN = 120;
+  const GAP_MAX = 200;
+  const OBSTACLE_W = 40;
+  const OBSTACLE_SPACING_MIN = 220;
+  const OBSTACLE_SPACING_MAX = 380;
+  const SHAKE_DURATION = 0.4;
+  const SHAKE_MAGNITUDE = 12;
+  const ABERRATION_DURATION = 0.35;
+
+  const canvas = document.getElementById('game-canvas');
+  const ctx = canvas.getContext('2d');
+  const overlay = document.getElementById('overlay');
+  const startBtn = document.getElementById('start-btn');
+  const hudScore = document.getElementById('hud-score');
+  const hudBest = document.getElementById('hud-best');
+  const finalScoreDisplay = document.getElementById('final-score-display');
+  const bestScoreDisplay = document.getElementById('best-score-display');
+  const rippleLayer = document.getElementById('ripple-layer');
+
+  canvas.width = CANVAS_W;
+  canvas.height = CANVAS_H;
+
+  /* --- Starfield --- */
+  const starLayers = [
+    { count: 80, speed: 0.3, size: 1, stars: [] },
+    { count: 50, speed: 0.7, size: 1.5, stars: [] },
+    { count: 30, speed: 1.4, size: 2.2, stars: [] }
+  ];
+
+  function initStars() {
+    for (const layer of starLayers) {
+      layer.stars = [];
+      for (let i = 0; i < layer.count; i++) {
+        layer.stars.push({
+          x: Math.random() * CANVAS_W,
+          y: Math.random() * CANVAS_H,
+          brightness: 0.3 + Math.random() * 0.7
+        });
+      }
+    }
+  }
+  initStars();
+
+  function updateStars(dt, scrollSpeed) {
+    for (const layer of starLayers) {
+      for (const s of layer.stars) {
+        s.x -= layer.speed * scrollSpeed * dt;
+        if (s.x < -2) {
+          s.x = CANVAS_W + 2;
+          s.y = Math.random() * CANVAS_H;
+          s.brightness = 0.3 + Math.random() * 0.7;
+        }
+      }
+    }
+  }
+
+  function drawStars() {
+    for (const layer of starLayers) {
+      for (const s of layer.stars) {
+        ctx.globalAlpha = s.brightness * 0.6;
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(s.x, s.y, layer.size, layer.size);
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  /* --- Pulse lines (heartbeat) --- */
+  let pulseLines = [];
+
+  function spawnPulseLines() {
+    const count = 3 + Math.floor(Math.random() * 3);
+    for (let i = 0; i < count; i++) {
+      pulseLines.push({
+        y: Math.random() * CANVAS_H,
+        x: 0,
+        w: CANVAS_W,
+        life: 0,
+        maxLife: 0.5 + Math.random() * 0.3,
+        color: Math.random() > 0.5 ? '#7b2fff' : '#00e5ff',
+        thickness: 1 + Math.random() * 1.5
+      });
+    }
+  }
+
+  function updatePulseLines(dt) {
+    for (let i = pulseLines.length - 1; i >= 0; i--) {
+      pulseLines[i].life += dt;
+      if (pulseLines[i].life >= pulseLines[i].maxLife) {
+        pulseLines.splice(i, 1);
+      }
+    }
+  }
+
+  function drawPulseLines() {
+    for (const p of pulseLines) {
+      const alpha = 1 - (p.life / p.maxLife);
+      ctx.globalAlpha = alpha * 0.4;
+      ctx.strokeStyle = p.color;
+      ctx.lineWidth = p.thickness;
+      ctx.beginPath();
+      ctx.moveTo(p.x, p.y);
+      ctx.lineTo(p.x + p.w, p.y);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  /* --- Game State --- */
+  let state = 'menu'; // menu | playing | dead
+  let gravityDir = 1; // 1 = down, -1 = up
+  let playerY = 0;
+  let playerVY = 0;
+  let score = 0;
+  let bestScore = loadBest();
+  let scrollSpeed = BASE_SPEED;
+  let obstacles = [];
+  let shakeTimer = 0;
+  let aberrationTimer = 0;
+  let distanceTravelled = 0;
+  let lastTime = 0;
+  let animFrameId = null;
+
+  // Particles for player trail
+  let particles = [];
+
+  hudBest.textContent = bestScore;
+
+  function loadBest() {
+    try {
+      const data = JSON.parse(localStorage.getItem(STORAGE_KEY));
+      return data?.bestScore ?? 0;
+    } catch {
+      return 0;
+    }
+  }
+
+  function saveBest(val) {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ bestScore: val }));
+    } catch { /* storage may be unavailable */ }
+  }
+
+  function resetGame() {
+    gravityDir = 1;
+    playerY = CANVAS_H / 2 - PLAYER_H / 2;
+    playerVY = 0;
+    score = 0;
+    scrollSpeed = BASE_SPEED;
+    obstacles = [];
+    particles = [];
+    pulseLines = [];
+    shakeTimer = 0;
+    aberrationTimer = 0;
+    distanceTravelled = 0;
+    spawnInitialObstacles();
+  }
+
+  function spawnInitialObstacles() {
+    let x = CANVAS_W + 100;
+    for (let i = 0; i < 5; i++) {
+      x += OBSTACLE_SPACING_MIN + Math.random() * (OBSTACLE_SPACING_MAX - OBSTACLE_SPACING_MIN);
+      obstacles.push(createObstacle(x));
+    }
+  }
+
+  function createObstacle(x) {
+    const gap = GAP_MIN + Math.random() * (GAP_MAX - GAP_MIN);
+    const minGapY = 40;
+    const maxGapY = CANVAS_H - gap - 40;
+    const gapY = minGapY + Math.random() * (maxGapY - minGapY);
+    return { x, gapY, gap, w: OBSTACLE_W, scored: false };
+  }
+
+  /* --- Flip Gravity --- */
+  function flipGravity() {
+    if (state !== 'playing') return;
+    gravityDir *= -1;
+    playerVY = gravityDir * FLIP_VELOCITY;
+    spawnRipple();
+    spawnPulseLines();
+  }
+
+  /* --- Ripple Effect (DOM based for style) --- */
+  function spawnRipple() {
+    const canvasRect = canvas.getBoundingClientRect();
+    const scaleX = canvasRect.width / CANVAS_W;
+    const scaleY = canvasRect.height / CANVAS_H;
+    const cx = canvasRect.left + (PLAYER_X + PLAYER_W / 2) * scaleX - rippleLayer.parentElement.getBoundingClientRect().left;
+    const cy = canvasRect.top + (playerY + PLAYER_H / 2) * scaleY - rippleLayer.parentElement.getBoundingClientRect().top;
+
+    const ring = document.createElement('div');
+    ring.className = 'ripple-ring';
+    ring.style.left = cx + 'px';
+    ring.style.top = cy + 'px';
+    ring.style.width = '200px';
+    ring.style.height = '200px';
+    rippleLayer.appendChild(ring);
+    ring.addEventListener('animationend', () => ring.remove());
+  }
+
+  /* --- Particles --- */
+  function spawnTrailParticle() {
+    particles.push({
+      x: PLAYER_X - 2,
+      y: playerY + PLAYER_H / 2 + (Math.random() - 0.5) * PLAYER_H * 0.6,
+      vx: -30 - Math.random() * 40,
+      vy: (Math.random() - 0.5) * 30,
+      life: 0,
+      maxLife: 0.3 + Math.random() * 0.3,
+      size: 2 + Math.random() * 3
+    });
+  }
+
+  function updateParticles(dt) {
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.life += dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      if (p.life >= p.maxLife) {
+        particles.splice(i, 1);
+      }
+    }
+  }
+
+  function drawParticles() {
+    for (const p of particles) {
+      const alpha = 1 - p.life / p.maxLife;
+      ctx.globalAlpha = alpha * 0.7;
+      ctx.fillStyle = '#7b2fff';
+      ctx.fillRect(p.x, p.y, p.size, p.size);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  /* --- Collision --- */
+  function checkCollision() {
+    const px = PLAYER_X;
+    const py = playerY;
+    // Ceiling / floor
+    if (py < 0 || py + PLAYER_H > CANVAS_H) return true;
+
+    for (const ob of obstacles) {
+      if (px + PLAYER_W > ob.x && px < ob.x + ob.w) {
+        // Inside obstacle column — check if in the gap
+        if (py < ob.gapY || py + PLAYER_H > ob.gapY + ob.gap) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  /* --- Drawing --- */
+  function drawBackground() {
+    ctx.fillStyle = '#0a0a12';
+    ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+
+    // Border glow lines top/bottom
+    const grad = ctx.createLinearGradient(0, 0, CANVAS_W, 0);
+    grad.addColorStop(0, 'rgba(123,47,255,0.0)');
+    grad.addColorStop(0.5, 'rgba(123,47,255,0.25)');
+    grad.addColorStop(1, 'rgba(123,47,255,0.0)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, CANVAS_W, 2);
+    ctx.fillRect(0, CANVAS_H - 2, CANVAS_W, 2);
+  }
+
+  function drawPlayer() {
+    const px = PLAYER_X;
+    const py = playerY;
+
+    // Glow
+    ctx.shadowColor = '#00e5ff';
+    ctx.shadowBlur = 14;
+    ctx.fillStyle = '#00e5ff';
+    ctx.fillRect(px, py, PLAYER_W, PLAYER_H);
+    ctx.shadowBlur = 0;
+
+    // Visor
+    ctx.fillStyle = '#0a0a12';
+    const visorH = PLAYER_H * 0.28;
+    const visorY = py + PLAYER_H * 0.2;
+    ctx.fillRect(px + 4, visorY, PLAYER_W - 8, visorH);
+
+    // Inner visor glow
+    ctx.fillStyle = '#7b2fff';
+    ctx.fillRect(px + 6, visorY + 2, PLAYER_W - 12, visorH - 4);
+  }
+
+  function drawObstacles() {
+    for (const ob of obstacles) {
+      // Top block
+      const topGrad = ctx.createLinearGradient(ob.x, 0, ob.x + ob.w, 0);
+      topGrad.addColorStop(0, '#7b2fff');
+      topGrad.addColorStop(1, '#5a1abf');
+      ctx.fillStyle = topGrad;
+      ctx.fillRect(ob.x, 0, ob.w, ob.gapY);
+
+      // Bottom block
+      ctx.fillStyle = topGrad;
+      ctx.fillRect(ob.x, ob.gapY + ob.gap, ob.w, CANVAS_H - ob.gapY - ob.gap);
+
+      // Edge highlight
+      ctx.fillStyle = 'rgba(0,229,255,0.4)';
+      ctx.fillRect(ob.x, ob.gapY - 3, ob.w, 3);
+      ctx.fillRect(ob.x, ob.gapY + ob.gap, ob.w, 3);
+    }
+  }
+
+  function applyChromaticAberration() {
+    if (aberrationTimer <= 0) return;
+    const intensity = (aberrationTimer / ABERRATION_DURATION) * 6;
+    const imageData = ctx.getImageData(0, 0, CANVAS_W, CANVAS_H);
+    const data = imageData.data;
+    const copy = new Uint8ClampedArray(data);
+    const offset = Math.round(intensity);
+    for (let y = 0; y < CANVAS_H; y++) {
+      for (let x = 0; x < CANVAS_W; x++) {
+        const i = (y * CANVAS_W + x) * 4;
+        // Shift red channel left
+        const rx = Math.min(CANVAS_W - 1, x + offset);
+        const ri = (y * CANVAS_W + rx) * 4;
+        data[i] = copy[ri]; // red from shifted position
+        // Shift blue channel right
+        const bx = Math.max(0, x - offset);
+        const bi = (y * CANVAS_W + bx) * 4;
+        data[i + 2] = copy[bi + 2];
+      }
+    }
+    ctx.putImageData(imageData, 0, 0);
+  }
+
+  /* --- Main Loop --- */
+  function gameLoop(timestamp) {
+    animFrameId = requestAnimationFrame(gameLoop);
+
+    const rawDt = lastTime ? (timestamp - lastTime) / 1000 : 1 / 60;
+    lastTime = timestamp;
+    const dt = Math.min(rawDt, 0.05); // cap to avoid spiral of death
+
+    if (state === 'playing') {
+      // Physics
+      playerVY += GRAVITY * gravityDir * dt;
+      playerY += playerVY * dt;
+
+      // Scroll obstacles
+      const moveX = scrollSpeed * dt;
+      distanceTravelled += moveX;
+      score = Math.floor(distanceTravelled / 10);
+      hudScore.textContent = score;
+
+      // Speed up
+      scrollSpeed = BASE_SPEED + Math.floor(distanceTravelled / 500) * SPEED_INCREMENT;
+
+      for (const ob of obstacles) {
+        ob.x -= moveX;
+      }
+
+      // Remove off-screen, add new
+      if (obstacles.length > 0 && obstacles[0].x + obstacles[0].w < -10) {
+        obstacles.shift();
+      }
+      if (obstacles.length > 0) {
+        const last = obstacles[obstacles.length - 1];
+        if (last.x < CANVAS_W) {
+          const spacing = OBSTACLE_SPACING_MIN + Math.random() * (OBSTACLE_SPACING_MAX - OBSTACLE_SPACING_MIN);
+          obstacles.push(createObstacle(last.x + spacing));
+        }
+      }
+
+      // Trail
+      if (Math.random() < 0.6) spawnTrailParticle();
+
+      // Collision
+      if (checkCollision()) {
+        die();
+      }
+    }
+
+    // Timers (run even when dead for effects)
+    if (shakeTimer > 0) shakeTimer = Math.max(0, shakeTimer - dt);
+    if (aberrationTimer > 0) aberrationTimer = Math.max(0, aberrationTimer - dt);
+
+    updateParticles(dt);
+    updateStars(dt, state === 'playing' ? scrollSpeed / BASE_SPEED : 0.5);
+    updatePulseLines(dt);
+
+    // Draw
+    ctx.save();
+
+    // Screen shake
+    if (shakeTimer > 0) {
+      const intensity = (shakeTimer / SHAKE_DURATION) * SHAKE_MAGNITUDE;
+      const sx = (Math.random() - 0.5) * 2 * intensity;
+      const sy = (Math.random() - 0.5) * 2 * intensity;
+      ctx.translate(sx, sy);
+    }
+
+    drawBackground();
+    drawStars();
+    drawPulseLines();
+    drawObstacles();
+    drawParticles();
+    if (state === 'playing' || state === 'dead') {
+      drawPlayer();
+    }
+
+    ctx.restore();
+
+    // Chromatic aberration (applied after restore so it hits the whole frame)
+    if (aberrationTimer > 0) {
+      applyChromaticAberration();
+    }
+  }
+
+  function die() {
+    state = 'dead';
+    shakeTimer = SHAKE_DURATION;
+    aberrationTimer = ABERRATION_DURATION;
+
+    if (score > bestScore) {
+      bestScore = score;
+      saveBest(bestScore);
+    }
+    hudBest.textContent = bestScore;
+
+    // Show overlay after a brief pause
+    setTimeout(() => {
+      showOverlay(true);
+    }, 500);
+  }
+
+  function showOverlay(isDeath) {
+    overlay.classList.remove('hidden');
+    const title = overlay.querySelector('h1');
+    const subtitle = overlay.querySelector('.subtitle');
+
+    if (isDeath) {
+      title.textContent = 'Game Over';
+      subtitle.textContent = 'Tap or press Space to try again';
+      finalScoreDisplay.textContent = score;
+      finalScoreDisplay.classList.remove('hidden');
+      bestScoreDisplay.textContent = 'Best: ' + bestScore;
+      bestScoreDisplay.classList.remove('hidden');
+      startBtn.textContent = 'Retry';
+      startBtn.setAttribute('aria-label', 'Retry the game');
+    } else {
+      title.textContent = 'Gravity Flip Dash';
+      subtitle.textContent = 'Tap or press Space to flip gravity and dodge debris';
+      finalScoreDisplay.classList.add('hidden');
+      bestScoreDisplay.classList.add('hidden');
+      startBtn.textContent = 'Start';
+      startBtn.setAttribute('aria-label', 'Start the game');
+    }
+    startBtn.focus();
+  }
+
+  function startGame() {
+    resetGame();
+    state = 'playing';
+    overlay.classList.add('hidden');
+    hudScore.textContent = '0';
+    hudBest.textContent = bestScore;
+    lastTime = 0;
+  }
+
+  /* --- Input --- */
+  function handleAction() {
+    if (state === 'menu' || state === 'dead') {
+      startGame();
+    } else if (state === 'playing') {
+      flipGravity();
+    }
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.code === 'Space' || e.key === ' ') {
+      e.preventDefault();
+      handleAction();
+    }
+  });
+
+  canvas.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    handleAction();
+  });
+
+  startBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    startGame();
+  });
+
+  // Prevent double-tap zoom on mobile
+  canvas.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });
+
+  /* --- Init --- */
+  showOverlay(false);
+  lastTime = 0;
+  animFrameId = requestAnimationFrame(gameLoop);
+})();
+</script>
+</body>
+</html>
